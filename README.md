@@ -210,15 +210,24 @@ Hata bildirimleri ve pull request'ler açıktır. Değişikliklerden önce tip k
 
 ## Biletinial (deneysel)
 
-`/biletinial` şehir, film, tarih/saat ve seans keşfini destekler. Koltuk ekranına kullanıcının tıklamasıyla resmî sitede geçilir. Dosya aktarımı gerekmeden tarayıcı köprüsü kullanılır:
+`/biletinial` şehir, film, tarih/saat ve seans keşfini destekler. Otomatik koltuk taraması yalnızca yerel geliştirme ortamında kullanılabilir; herhangi bir tarayıcı eklentisi gerekmez.
 
-1. Chrome'da `chrome://extensions` veya Edge'de `edge://extensions` sayfasını açın.
-2. Geliştirici modunu açıp **Paketlenmemiş öğe yükle** ile `extensions/biletinial-bridge` klasörünü seçin.
-3. `http://localhost:3000/biletinial` sayfasını yenileyin. Köprü bağlı görünür.
-4. Bir seanstaki **Koltuk seçimine git** düğmesini kullanın. Gerekirse resmî sitedeki doğrulamayı tamamlayın. Harita ve fiyatlar yerel arama sekmesine otomatik aktarılır.
+Bir defaya mahsus:
 
-Eklenti yalnızca localhost:3000 ve Biletinial'ın koltuk ekranında çalışır. Kimlik doğrulama bilgilerini, çerezleri veya ham HTML'yi aktarmaz; sunucuya veri göndermez ve koltuk seçmez. Sonuçlar açılan sayfanın anlık kaydından hesaplanır, sürekli canlı güncelleme değildir. Kişi sayısı ve 9 bölge filtreleri tüm alınan haritalara uygulanır. Bilinmeyen seanslar boş veya dolu olarak sınıflandırılmaz. CAPTCHA aşılmaz; katılımsız toplu harita taraması yoktur. Bloklu ve numarasız salonlar henüz desteklenmez.
+```bash
+npm install --no-save --package-lock=false playwright
+npx playwright install chromium
+```
 
-MCP'deki `analyze_biletinial_snapshot` aracı kimlik doğrulama verisi içermeyen koltuk JSON kaydını ağ isteği yapmadan aynı analizden geçirir.
+PowerShell:
 
-Biletinial MCP keşif araçları: `list_biletinial_cities`, `list_biletinial_films`, `get_biletinial_dates`, `list_biletinial_showtimes`. Yerel tarayıcı köprüsü MCP'ye canlı koltuk verisi sağlamaz; bunun için izinli bir sağlayıcı API'si gerekir.
+```powershell
+$env:BILETINIAL_LOCAL_BROWSER = "1"
+npm run dev
+```
+
+Unix: `BILETINIAL_LOCAL_BROWSER=1 npm run dev`.
+
+Seansları listeleyin, kişi ve bölge tercihini belirleyip **Koltukları otomatik tara** düğmesine basın. Görünür Chromium tarayıcısı normal resmî bilet ekranlarını sırayla açar. Site doğrulama isterse tarayıcıda tamamlayın. Harita ve fiyatlar okunur; koltuk seçilmez, sepete bilet eklenmez, doğrulama atlanmaz. Erişim kısıtlamasında veya belirsiz yanıtta tarama durur. Alınamayan haritalar bilinmiyor olarak kalır. Veriler anlık kayıttır; satın alma resmî sitede yapılır. Cloudflare deploy ortamı bu yerel tarayıcı işlemini desteklemez.
+
+MCP keşif araçları: `list_biletinial_cities`, `list_biletinial_films`, `get_biletinial_dates`, `list_biletinial_showtimes`. `analyze_biletinial_snapshot` önceden alınmış kimlik doğrulama verisi içermeyen planları analiz eder. Yerel otomatik tarama şu an web arayüzündedir.
