@@ -23,4 +23,5 @@ test("reject wrong session, unknown layout, subscription and invalid input",()=>
  assert.throws(()=>parseSnapshot({...boot,layout:"bloklu"}),/sıralı salon/);
  assert.throws(()=>parseSnapshot({...boot,subscription:{active:true}}),/Abonmana/);
  assert.throws(()=>readSnapshotText("<html>captcha</html>"),/bulunamadı/);
+ assert.throws(()=>parseSnapshot({...boot,disabledMessage:"Satış kapalı"}),/devre dışı/);
 });

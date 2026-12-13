@@ -207,3 +207,7 @@ Araç, sitenin herkese açık sayfalarında zaten görünen bilgileri okur. Kolt
 Hata bildirimleri ve pull request'ler açıktır. Değişikliklerden önce tip kontrolünü ve otomatik testleri çalıştırın.
 
 [MIT](LICENSE)
+
+## Biletinial (deneysel)
+
+`/biletinial` şehir, film, tarih/saat ve seans keşfini destekler. Koltuk seçimine geçiş kullanıcının tıklamasıyla resmî sitede yapılır. `/biletinial/koltuk` sayfasında veya seans kartındaki analiz düğmesinde, kullanıcının normal yoldan açıp kaydettiği HTML/JSON koltuk planı tarayıcı içinde okunabilir. Sıralı salonlarda koridorlar, dolu/kapalı yerler, çiftli gruplar ve bilet kategorileri ayrıştırılır; ortak konum puanlama algoritması kullanılır. Yüklenen plan canlı değildir, güvenlik doğrulaması aşılmaz, otomatik koltuk taraması veya rezervasyon yapılmaz. MCP'deki `analyze_biletinial_snapshot` aracı kimlik doğrulama verisi içermeyen koltuk JSON kaydını ağ isteği yapmadan aynı analizden geçirir. Bloklu ve numarasız salonlar henüz desteklenmez.

@@ -44,7 +44,8 @@ export function parseSnapshot(value:unknown,expectedSession?:string):Snapshot {
   });
   const subscription=obj(boot.subscription);
   if(subscription.active===true)throw Error("Abonmana özel planlar henüz desteklenmiyor.");
-  if(boot.warning||boot.disabledMessage)warnings.push("Kaynak sayfada bir satış uyarısı var; müsaitliği resmî siteden doğrula.");
+  if(boot.disabledMessage)throw Error("Kaynak sayfa bu seans için satışın devre dışı olduğunu bildiriyor.");
+  if(boot.warning)warnings.push("Kaynak sayfada bir satış uyarısı var; müsaitliği resmî siteden doğrula.");
   const restricted=new Set(arr(boot.restrictedSeatIds).map(scalar));
   const byRow=new Map<string,{label:string;cells:RecordValue[]}>();
   for(const raw of boot.rows){
@@ -84,6 +85,7 @@ export function parseSnapshot(value:unknown,expectedSession?:string):Snapshot {
     return {letter:row.label,rowIndex,seats:seats.sort((a,b)=>a.col-b.col)};
   });
   const all=rows.flatMap(r=>r.seats);
+  if(rows.some(r=>r.seats.length&&!/^[\p{L}\p{N} _-]+$/u.test(r.letter)))throw Error("Desteklenmeyen sıra etiketi.");
   if(!all.length)throw Error("Numaralı koltuk bulunamadı.");
   const available=all.filter(s=>s.state==="free").length;
   const capturedAt=typeof boot.capturedAt==="string"&&Number.isFinite(Date.parse(boot.capturedAt))?boot.capturedAt:undefined;
