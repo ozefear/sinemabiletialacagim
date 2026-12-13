@@ -4,8 +4,8 @@ import {parseSnapshot,readSnapshotText,analyzeSnapshot,ZONES,type Snapshot,type 
 import styles from "./BiletinialWizard.module.css";
 const labels=["Ön sol","Ön orta","Ön sağ","Orta sol","Orta merkez","Orta sağ","Arka sol","Arka orta","Arka sağ"];
 export default function BiletinialSeatInspector({sessionId,title,onClose,providedSnapshot,initialParty=2,initialZones=[]}:{sessionId:string;title:string;onClose:()=>void;providedSnapshot?:Snapshot;initialParty?:number;initialZones?:SeatZone[]}){
-  const [snapshot,setSnapshot]=useState<Snapshot|null>(providedSnapshot??null),[party,setParty]=useState(Math.min(initialParty,providedSnapshot?.limit??9,9)),[zones,setZones]=useState<SeatZone[]>(initialZones),[error,setError]=useState(""),[active,setActive]=useState(0),[busy,setBusy]=useState(false);
-  const analysis=useMemo(()=>snapshot?analyzeSnapshot(snapshot,Math.min(party,snapshot.limit,9),zones):null,[snapshot,party,zones]);
+  const [snapshot,setSnapshot]=useState<Snapshot|null>(providedSnapshot??null),[party,setParty]=useState(initialParty),[zones,setZones]=useState<SeatZone[]>(initialZones),[error,setError]=useState(""),[active,setActive]=useState(0),[busy,setBusy]=useState(false);
+  const analysis=useMemo(()=>snapshot&&party<=Math.min(snapshot.limit,9)?analyzeSnapshot(snapshot,party,zones):null,[snapshot,party,zones]);
   const recommended=new Set((analysis?.groups[active]?.seats??[]).map(s=>s.rowIndex+":"+s.col));
   async function load(file:File){
     setBusy(true);setError("");setSnapshot(null);setActive(0);
@@ -16,6 +16,7 @@ export default function BiletinialSeatInspector({sessionId,title,onClose,provide
     {!providedSnapshot&&<><p>Resmî koltuk ekranını normal şekilde aç. Tarayıcıda Ctrl+S ile HTML olarak kaydet, sonra dosyayı burada seç. JSON koltuk kaydı da kabul edilir. Dosya yalnızca bu tarayıcıda okunur; oturum bilgisi sunucuya gönderilmez.</p>
     <input aria-label="Koltuk planı dosyası" type="file" accept=".html,.htm,.json" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f)void load(f);e.target.value="";}}/></>}
     {busy&&<p>Plan okunuyor…</p>}{error&&<p role="alert">{error}</p>}
+    {snapshot&&!analysis&&<p role="alert">Bu seansın bilet sınırı {Math.min(snapshot.limit,9)} kişi. Daha küçük bir grup seçmek için genel arama tercihlerini değiştir.</p>}
     {analysis&&snapshot&&<>
       <p><strong>{snapshot.map.availableSeats}/{snapshot.map.totalSeats}</strong> seçilebilir koltuk · {snapshot.map.occupiedSeats} dolu/kapalı · {snapshot.map.totalSeats-snapshot.map.availableSeats-snapshot.map.occupiedSeats} diğer/belirsiz</p>
       <p>Bu bir anlık kayıttır; canlı müsaitlik garantisi değildir. {snapshot.capturedAt?"Kayıt: "+new Date(snapshot.capturedAt).toLocaleString("tr-TR",{timeZone:"Europe/Istanbul"}):"Kayıt zamanı bilinmiyor."}</p>

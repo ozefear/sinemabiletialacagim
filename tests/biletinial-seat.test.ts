@@ -25,3 +25,9 @@ test("reject wrong session, unknown layout, subscription and invalid input",()=>
  assert.throws(()=>readSnapshotText("<html>captcha</html>"),/bulunamadı/);
  assert.throws(()=>parseSnapshot({...boot,disabledMessage:"Satış kapalı"}),/devre dışı/);
 });
+
+test("unknown loveseat grouping never becomes a free seat",()=>{
+ const s=parseSnapshot({...boot,rows:[cell(9,"A","A1",2)]});
+ assert.equal(s.map.availableSeats,0);
+ assert.equal(analyzeSnapshot(s,1).matchingGroups,0);
+});

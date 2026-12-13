@@ -220,3 +220,5 @@ Hata bildirimleri ve pull request'ler açıktır. Değişikliklerden önce tip k
 Eklenti yalnızca localhost:3000 ve Biletinial'ın koltuk ekranında çalışır. Kimlik doğrulama bilgilerini, çerezleri veya ham HTML'yi aktarmaz; sunucuya veri göndermez ve koltuk seçmez. Sonuçlar açılan sayfanın anlık kaydından hesaplanır, sürekli canlı güncelleme değildir. Kişi sayısı ve 9 bölge filtreleri tüm alınan haritalara uygulanır. Bilinmeyen seanslar boş veya dolu olarak sınıflandırılmaz. CAPTCHA aşılmaz; katılımsız toplu harita taraması yoktur. Bloklu ve numarasız salonlar henüz desteklenmez.
 
 MCP'deki `analyze_biletinial_snapshot` aracı kimlik doğrulama verisi içermeyen koltuk JSON kaydını ağ isteği yapmadan aynı analizden geçirir.
+
+Biletinial MCP keşif araçları: `list_biletinial_cities`, `list_biletinial_films`, `get_biletinial_dates`, `list_biletinial_showtimes`. Yerel tarayıcı köprüsü MCP'ye canlı koltuk verisi sağlamaz; bunun için izinli bir sağlayıcı API'si gerekir.

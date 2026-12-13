@@ -12,6 +12,7 @@ import { trSort, listCities, cityKey, dateRange, timeMatches } from "../lib/cine
 import { HALL_OPTIONS, hallLabels } from "../lib/cineverse/hallTypes";
 import {browseCity,browseFilm,browseSchedule} from "../lib/cineverse/browse";
 import {parseSnapshot,analyzeSnapshot,ZONES} from "../lib/biletinial/seatSnapshot";
+import {listBiletinialCities,listBiletinialFilms,biletinialDates,listBiletinialShowtimes} from "../lib/biletinial/catalog";
 import {SearchInput,toSearchQuery,DateInput,TimeInput,SEAT_ZONES} from "../lib/cineverse/searchInput";
 
 const FindSeatsInput=SearchInput;
@@ -69,6 +70,18 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         required: ["city", "partySize"],
         anyOf:[{required:["movie"]},{required:["movieId"]}]
       },
+    },
+    {
+      name:"list_biletinial_cities",description:"Biletinial sinema şehirlerini ve slug değerlerini listeler.",inputSchema:{type:"object",properties:{}}
+    },
+    {
+      name:"list_biletinial_films",description:"Biletinial şehir slug değerine göre filmleri, afişleri ve başlangıç fiyatlarını listeler.",inputSchema:{type:"object",properties:{city:{type:"string"}},required:["city"]}
+    },
+    {
+      name:"get_biletinial_dates",description:"Biletinial şehir ve film slug değerine göre yayınlanmış tarihleri listeler.",inputSchema:{type:"object",properties:{city:{type:"string"},film:{type:"string"}},required:["city","film"]}
+    },
+    {
+      name:"list_biletinial_showtimes",description:"Biletinial şehir/film slug değerleri ve en fazla yedi günlük aralıkla seansları listeler. Koltuk müsaitliği bilinmiyor; bilet ekranı kullanıcı tarafından açılır.",inputSchema:{type:"object",properties:{city:{type:"string"},film:{type:"string"},first:{type:"string"},last:{type:"string"},timeRangeStart:{type:"string"},timeRangeEnd:{type:"string"}},required:["city","film","first","last"]}
     },
     {
       name:"analyze_biletinial_snapshot",
@@ -145,6 +158,10 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
     };
   }
   const json=(data:unknown)=>({content:[{type:"text" as const,text:JSON.stringify(data,null,2)}]});
+  if(name==="list_biletinial_cities"){z.object({}).parse(args);return json(await listBiletinialCities());}
+  if(name==="list_biletinial_films"){const q=z.object({city:z.string().min(1)}).parse(args);return json(await listBiletinialFilms(q.city));}
+  if(name==="get_biletinial_dates"){const q=z.object({city:z.string().min(1),film:z.string().min(1)}).parse(args);return json(await biletinialDates(q.city,q.film));}
+  if(name==="list_biletinial_showtimes"){const q=z.object({city:z.string().min(1),film:z.string().min(1),first:DateInput,last:DateInput,timeRangeStart:TimeInput.default("00:00"),timeRangeEnd:TimeInput.default("23:59")}).parse(args);return json(await listBiletinialShowtimes(q.city,q.film,q.first,q.last,q.timeRangeStart,q.timeRangeEnd));}
   if(name==="analyze_biletinial_snapshot"){
     const q=z.object({snapshot:z.unknown(),partySize:z.number().int().min(1).max(9),seatZones:z.array(z.enum(ZONES)).default([])}).parse(args);
     const a=analyzeSnapshot(parseSnapshot(q.snapshot),q.partySize,q.seatZones);
