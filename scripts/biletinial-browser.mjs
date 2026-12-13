@@ -29,7 +29,7 @@ try{
        const form=document.createElement("form");
        form.action=action;form.method="POST";
        const field=document.createElement("input");field.type="hidden";field.name="seanceId";field.value=id;
-       form.append(field);document.body.append(form);form.submit();
+       form.append(field);document.body.append(form);setTimeout(()=>form.submit(),0);
      },{action,id:s.id});
      const boot=page.locator("script#seatv2-boot");
      // The site's own verification can complete normally. If it presents
@@ -54,5 +54,5 @@ try{
  }
  await context.close();
  send({type:"done"});
-}catch(e){send({type:"stopped",message:"Yerel tarayıcı başlatılamadı. Playwright ve Chromium kurulumunu kontrol et."});process.exitCode=1;}
+}catch(e){send({type:"stopped",message:"Yerel tarayıcı başlatılamadı. Playwright ve Chromium kurulumunu kontrol et."});send({type:"done"});process.exitCode=1;}
 finally{await close();}

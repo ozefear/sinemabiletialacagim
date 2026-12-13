@@ -22,12 +22,14 @@ export async function POST(req:NextRequest){
   if(!sessions.length){active=false;return NextResponse.json({error:"Güncel seans bulunamadı."},{status:400});}
   const encoder=new TextEncoder();
   let child:ReturnType<typeof spawn>|undefined;
+  let cancelScan=()=>{};
   const stream=new ReadableStream<Uint8Array>({
    start(controller){
     let ended=false,buffer="",done=false;
-    const send=(v:unknown)=>{if(!ended)controller.enqueue(encoder.encode(JSON.stringify(v)+"\n"));};
+    const send=(v:unknown)=>{if(!ended&&!req.signal.aborted)try{controller.enqueue(encoder.encode(JSON.stringify(v)+"\n"));}catch{child?.kill();}};
     const finish=()=>{if(ended)return;ended=true;active=false;req.signal.removeEventListener("abort",abort);try{controller.close();}catch{}};
-    const abort=()=>{child?.kill();finish();};
+    const abort=()=>{if(ended)return;child?.kill();};
+    cancelScan=abort;
     req.signal.addEventListener("abort",abort,{once:true});
     try{
      child=spawn(process.execPath,[join(process.cwd(),"scripts","biletinial-browser.mjs")],{stdio:["pipe","pipe","ignore"],windowsHide:false});
@@ -55,7 +57,7 @@ export async function POST(req:NextRequest){
      if(req.signal.aborted)abort();
     }catch{send({type:"stopped",message:"Yerel tarayıcı başlatılamadı."});finish();}
    },
-   cancel(){child?.kill();active=false;}
+   cancel(){cancelScan();}
   });
   return new Response(stream,{headers:{"Content-Type":"application/x-ndjson","Cache-Control":"no-store"}});
  }catch(e){active=false;return NextResponse.json({error:e instanceof Error?e.message:String(e)},{status:400});}
