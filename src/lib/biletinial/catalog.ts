@@ -1,4 +1,5 @@
 import * as cheerio from "cheerio";
+import {hasFutureStart} from "./showtimeClock";
 import {dateRange,todayInTurkey,trSort,timeMatches} from "../cineverse/filters";
 import type {BiletinialCity,BiletinialFilm,BiletinialShowtime,BiletinialDates} from "./types";
 const BASE="https://biletinial.com";
@@ -18,7 +19,7 @@ async function getHtml(path:string):Promise<string>{
     if(/<title[^>]*>[^<]*(?:just a moment|access denied|request rejected)/i.test(html))throw Error("Biletinial erişimi doğrulama istiyor.");
     return html;
   })();
-  cache.set(path,{until:Date.now()+60000,promise});
+  cache.set(path,{until:Date.now()+(path.startsWith("/dynamic/get_seances/")?15000:60000),promise});
   try{return await promise;}catch(e){if(cache.get(path)?.promise===promise)cache.delete(path);throw e;}
 }
 export function parseCities(html:string):BiletinialCity[]{
@@ -101,5 +102,6 @@ export async function listBiletinialShowtimes(citySlug:string,filmSlug:string,fi
       sessions.push(...parseShowtimes(html,day,BASE+CATALOG+film).filter(s=>timeMatches(minutes(s.time),minutes(start),minutes(end))));
     }catch(e){errors.push({date:day,message:e instanceof Error?e.message:String(e)});break;}
   }
-  return {sessions,errors,seatAvailability:"unverified" as const};
+  const now=Date.now();
+  return {sessions:sessions.filter(s=>hasFutureStart(s,now)),errors,seatAvailability:"unverified" as const};
 }

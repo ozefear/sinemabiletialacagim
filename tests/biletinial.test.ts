@@ -13,3 +13,13 @@ test("Biletinial HAR markup: city, poster, event and schedule",()=>{
  assert.equal(rows.length,1);assert.equal(rows[0]?.id,"19026424");assert.equal(rows[0]?.format,"IMAX 2D Türkçe");assert.equal(rows[0]?.showtimesUrl,"https://biletinial.com/tr-tr/sinema/2-aile-arasinda#tickets_section");
  assert.deepEqual(rows[0]?.booking,{method:"POST",action:"https://biletinial.com/tr-tr/sinema/koltuk_secimi",fields:{seanceId:"19026424"}});
 });
+
+import {hasFutureStart} from "../src/lib/biletinial/showtimeClock";
+test("Acity 17:00 is filtered at and after its start in Turkey",()=>{
+ const session={date:"2026-12-13",time:"17:00"};
+ assert.equal(hasFutureStart(session,Date.parse("2026-12-13T13:59:59Z")),true);
+ assert.equal(hasFutureStart(session,Date.parse("2026-12-13T14:00:00Z")),false);
+ assert.equal(hasFutureStart(session,Date.parse("2026-12-13T14:11:00Z")),false);
+ assert.equal(hasFutureStart({date:"2026-12-13",time:"21:45"},Date.parse("2026-12-13T14:11:00Z")),true);
+ assert.equal(hasFutureStart({date:"2026-12-14",time:"00:15"},Date.parse("2026-12-13T20:59:00Z")),true);
+});
