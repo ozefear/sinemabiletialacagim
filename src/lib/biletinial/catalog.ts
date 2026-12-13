@@ -71,7 +71,7 @@ export function parseShowtimes(html:string,date:string,filmUrl:string):Biletinia
       row.find("button[data-title]").each((_,btn)=>{
         const b=$(btn),id=b.attr("data-title")??"",time=clean(b.text());
         if(!/^\d+$/.test(id)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)||b.is(":disabled")||b.attr("aria-disabled")==="true"||/\b(disabled|sold-out|soldout|passive)\b/i.test(b.attr("class")??""))return;
-        out.set(id,{id,cinema,venuePath,hall,format,date,time,filmUrl,showtimesUrl:filmUrl.split('#')[0]+'#tickets_section'});
+        out.set(id,{id,cinema,venuePath,hall,format,date,time,filmUrl,showtimesUrl:filmUrl.split('#')[0]+'#tickets_section',booking:{method:"POST",action:BASE+"/tr-tr/sinema/koltuk_secimi",fields:{seanceId:id}}});
       });
     });
   });

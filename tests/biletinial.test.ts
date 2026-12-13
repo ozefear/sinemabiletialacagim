@@ -11,4 +11,5 @@ test("Biletinial HAR markup: city, poster, event and schedule",()=>{
  assert.deepEqual(parseDates('<div id="yn_dateList"><a data-date="2026-12-13"></a></div>'),["2026-12-13"]);
  const rows=parseShowtimes('<div class="yn_cinema"><h2 class="yn_cinema_info_titleh2"><a href="/tr-tr/mekan/world-cinezone-gordion">World Cine Zone Gordion</a></h2><div class="yn_cinema_salon_info"><h2>IMAX</h2><span>IMAX 2D Türkçe</span><button data-title="19026424">21:45</button><button disabled data-title="1">18:45</button></div></div>',"2026-12-13",films[0]!.url);
  assert.equal(rows.length,1);assert.equal(rows[0]?.id,"19026424");assert.equal(rows[0]?.format,"IMAX 2D Türkçe");assert.equal(rows[0]?.showtimesUrl,"https://biletinial.com/tr-tr/sinema/2-aile-arasinda#tickets_section");
+ assert.deepEqual(rows[0]?.booking,{method:"POST",action:"https://biletinial.com/tr-tr/sinema/koltuk_secimi",fields:{seanceId:"19026424"}});
 });
