@@ -11,6 +11,7 @@ import { fetchCinemas } from "../lib/cineverse/client";
 import { trSort, listCities, cityKey, dateRange, timeMatches } from "../lib/cineverse/filters";
 import { HALL_OPTIONS, hallLabels } from "../lib/cineverse/hallTypes";
 import {browseCity,browseFilm,browseSchedule} from "../lib/cineverse/browse";
+import {parseSnapshot,analyzeSnapshot,ZONES} from "../lib/biletinial/seatSnapshot";
 import {SearchInput,toSearchQuery,DateInput,TimeInput,SEAT_ZONES} from "../lib/cineverse/searchInput";
 
 const FindSeatsInput=SearchInput;
@@ -68,6 +69,11 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         required: ["city", "partySize"],
         anyOf:[{required:["movie"]},{required:["movieId"]}]
       },
+    },
+    {
+      name:"analyze_biletinial_snapshot",
+      description:"Kullanıcının önceden normal yoldan elde ettiği, oturum ve kimlik doğrulama bilgileri çıkarılmış sıralı salon koltuk kaydını analiz eder. Ağ isteği yapmaz; sonuçlar canlı müsaitlik değildir.",
+      inputSchema:{type:"object",properties:{snapshot:{type:"object",description:"Yalnızca layout, stageReversed, selectionLimit, seanceId, rows ve categories gibi koltuk verileri; token veya sessionId göndermeyin."},partySize:{type:"integer",minimum:1,maximum:9},seatZones:{type:"array",items:{type:"string",enum:[...ZONES]}}},required:["snapshot","partySize"]}
     },
     {
       name:"list_films",
@@ -139,6 +145,11 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
     };
   }
   const json=(data:unknown)=>({content:[{type:"text" as const,text:JSON.stringify(data,null,2)}]});
+  if(name==="analyze_biletinial_snapshot"){
+    const q=z.object({snapshot:z.unknown(),partySize:z.number().int().min(1).max(9),seatZones:z.array(z.enum(ZONES)).default([])}).parse(args);
+    const a=analyzeSnapshot(parseSnapshot(q.snapshot),q.partySize,q.seatZones);
+    return json({sessionId:a.snapshot.sessionId,capturedAt:a.snapshot.capturedAt,live:false,totalSeats:a.snapshot.map.totalSeats,availableSeats:a.snapshot.map.availableSeats,matchingGroups:a.matchingGroups,groups:a.groups.map(g=>({row:g.row,seats:g.seatNumbers,region:g.region,side:g.side,score:g.score})),categories:a.snapshot.categories,warnings:a.snapshot.warnings});
+  }
   if(name==="list_films"){const q=CityInput.parse(args);return json(await browseCity(q.city));}
   if(name==="get_film_availability"){const q=FilmInput.parse(args);return json(await browseFilm(q.city,q.movieId));}
   if(name==="list_showtimes"){
