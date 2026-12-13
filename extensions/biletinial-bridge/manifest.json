@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "Sinema Bileti Alacağım – Biletinial köprüsü",
+  "version": "1.0.0",
+  "description": "Kullanıcının açtığı resmi Biletinial koltuk ekranından yalnızca koltuk ve fiyat verilerini yerel arama sayfasına aktarır.",
+  "permissions": [
+    "storage"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://localhost:3000/biletinial*",
+        "http://127.0.0.1:3000/biletinial*"
+      ],
+      "js": [
+        "local.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://biletinial.com/tr-tr/sinema/koltuk_secimi*"
+      ],
+      "js": [
+        "official.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

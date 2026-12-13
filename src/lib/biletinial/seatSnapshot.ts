@@ -74,7 +74,7 @@ export function parseSnapshot(value:unknown,expectedSession?:string):Snapshot {
       const paired=type===2&&!!group;
       const pairMatches=paired?row.cells.filter(x=>x.type===2&&scalar(x.group)===group):[];
       const neighbour=(x:RecordValue|undefined)=>x?.type===2&&scalar(x.group)===group;
-      const validPair=!paired||(pairMatches.length===2&&(neighbour(row.cells[i-1])||neighbour(row.cells[i+1])));
+      const validPair=type!==2||(paired&&pairMatches.length===2&&(neighbour(row.cells[i-1])||neighbour(row.cells[i+1])));
       const handicapped=type===4;
       const known=type===1||type===2||type===4||type===10;
       const free=known&&Number.isSafeInteger(number)&&number>0&&!!id&&Number(id)>0&&cell.status===0&&cell.closed===false&&!restricted.has(id)&&!handicapped&&type!==10&&validPair;

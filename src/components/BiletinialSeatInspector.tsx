@@ -3,8 +3,8 @@ import {useState,useMemo} from "react";
 import {parseSnapshot,readSnapshotText,analyzeSnapshot,ZONES,type Snapshot,type SeatZone} from "@/lib/biletinial/seatSnapshot";
 import styles from "./BiletinialWizard.module.css";
 const labels=["Ön sol","Ön orta","Ön sağ","Orta sol","Orta merkez","Orta sağ","Arka sol","Arka orta","Arka sağ"];
-export default function BiletinialSeatInspector({sessionId,title,onClose}:{sessionId:string;title:string;onClose:()=>void}){
-  const [snapshot,setSnapshot]=useState<Snapshot|null>(null),[party,setParty]=useState(2),[zones,setZones]=useState<SeatZone[]>([]),[error,setError]=useState(""),[active,setActive]=useState(0),[busy,setBusy]=useState(false);
+export default function BiletinialSeatInspector({sessionId,title,onClose,providedSnapshot,initialParty=2,initialZones=[]}:{sessionId:string;title:string;onClose:()=>void;providedSnapshot?:Snapshot;initialParty?:number;initialZones?:SeatZone[]}){
+  const [snapshot,setSnapshot]=useState<Snapshot|null>(providedSnapshot??null),[party,setParty]=useState(Math.min(initialParty,providedSnapshot?.limit??9,9)),[zones,setZones]=useState<SeatZone[]>(initialZones),[error,setError]=useState(""),[active,setActive]=useState(0),[busy,setBusy]=useState(false);
   const analysis=useMemo(()=>snapshot?analyzeSnapshot(snapshot,Math.min(party,snapshot.limit,9),zones):null,[snapshot,party,zones]);
   const recommended=new Set((analysis?.groups[active]?.seats??[]).map(s=>s.rowIndex+":"+s.col));
   async function load(file:File){
@@ -13,8 +13,8 @@ export default function BiletinialSeatInspector({sessionId,title,onClose}:{sessi
   }
   return <section className={styles.inspect} aria-label="Koltuk analizi">
     <div className={styles.inspectHeader}><h3>{title} · Koltuk analizi</h3><button onClick={onClose}>Kapat</button></div>
-    <p>Resmî koltuk ekranını normal şekilde aç. Tarayıcıda Ctrl+S ile HTML olarak kaydet, sonra dosyayı burada seç. JSON koltuk kaydı da kabul edilir. Dosya yalnızca bu tarayıcıda okunur; oturum bilgisi sunucuya gönderilmez.</p>
-    <input aria-label="Koltuk planı dosyası" type="file" accept=".html,.htm,.json" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f)void load(f);e.target.value="";}}/>
+    {!providedSnapshot&&<><p>Resmî koltuk ekranını normal şekilde aç. Tarayıcıda Ctrl+S ile HTML olarak kaydet, sonra dosyayı burada seç. JSON koltuk kaydı da kabul edilir. Dosya yalnızca bu tarayıcıda okunur; oturum bilgisi sunucuya gönderilmez.</p>
+    <input aria-label="Koltuk planı dosyası" type="file" accept=".html,.htm,.json" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f)void load(f);e.target.value="";}}/></>}
     {busy&&<p>Plan okunuyor…</p>}{error&&<p role="alert">{error}</p>}
     {analysis&&snapshot&&<>
       <p><strong>{snapshot.map.availableSeats}/{snapshot.map.totalSeats}</strong> seçilebilir koltuk · {snapshot.map.occupiedSeats} dolu/kapalı · {snapshot.map.totalSeats-snapshot.map.availableSeats-snapshot.map.occupiedSeats} diğer/belirsiz</p>

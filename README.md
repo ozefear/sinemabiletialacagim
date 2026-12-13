@@ -210,4 +210,13 @@ Hata bildirimleri ve pull request'ler açıktır. Değişikliklerden önce tip k
 
 ## Biletinial (deneysel)
 
-`/biletinial` şehir, film, tarih/saat ve seans keşfini destekler. Koltuk seçimine geçiş kullanıcının tıklamasıyla resmî sitede yapılır. `/biletinial/koltuk` sayfasında veya seans kartındaki analiz düğmesinde, kullanıcının normal yoldan açıp kaydettiği HTML/JSON koltuk planı tarayıcı içinde okunabilir. Sıralı salonlarda koridorlar, dolu/kapalı yerler, çiftli gruplar ve bilet kategorileri ayrıştırılır; ortak konum puanlama algoritması kullanılır. Yüklenen plan canlı değildir, güvenlik doğrulaması aşılmaz, otomatik koltuk taraması veya rezervasyon yapılmaz. MCP'deki `analyze_biletinial_snapshot` aracı kimlik doğrulama verisi içermeyen koltuk JSON kaydını ağ isteği yapmadan aynı analizden geçirir. Bloklu ve numarasız salonlar henüz desteklenmez.
+`/biletinial` şehir, film, tarih/saat ve seans keşfini destekler. Koltuk ekranına kullanıcının tıklamasıyla resmî sitede geçilir. Dosya aktarımı gerekmeden tarayıcı köprüsü kullanılır:
+
+1. Chrome'da `chrome://extensions` veya Edge'de `edge://extensions` sayfasını açın.
+2. Geliştirici modunu açıp **Paketlenmemiş öğe yükle** ile `extensions/biletinial-bridge` klasörünü seçin.
+3. `http://localhost:3000/biletinial` sayfasını yenileyin. Köprü bağlı görünür.
+4. Bir seanstaki **Koltuk seçimine git** düğmesini kullanın. Gerekirse resmî sitedeki doğrulamayı tamamlayın. Harita ve fiyatlar yerel arama sekmesine otomatik aktarılır.
+
+Eklenti yalnızca localhost:3000 ve Biletinial'ın koltuk ekranında çalışır. Kimlik doğrulama bilgilerini, çerezleri veya ham HTML'yi aktarmaz; sunucuya veri göndermez ve koltuk seçmez. Sonuçlar açılan sayfanın anlık kaydından hesaplanır, sürekli canlı güncelleme değildir. Kişi sayısı ve 9 bölge filtreleri tüm alınan haritalara uygulanır. Bilinmeyen seanslar boş veya dolu olarak sınıflandırılmaz. CAPTCHA aşılmaz; katılımsız toplu harita taraması yoktur. Bloklu ve numarasız salonlar henüz desteklenmez.
+
+MCP'deki `analyze_biletinial_snapshot` aracı kimlik doğrulama verisi içermeyen koltuk JSON kaydını ağ isteği yapmadan aynı analizden geçirir.
