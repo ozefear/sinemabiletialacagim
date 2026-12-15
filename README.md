@@ -231,3 +231,7 @@ Unix: `BILETINIAL_LOCAL_BROWSER=1 npm run dev`.
 Seansları listeleyin, kişi ve bölge tercihini belirleyip **Koltukları otomatik tara** düğmesine basın. Görünür Chromium tarayıcısı normal resmî bilet ekranlarını sırayla açar. Site doğrulama isterse tarayıcıda tamamlayın. Harita ve fiyatlar okunur; koltuk seçilmez, sepete bilet eklenmez, doğrulama atlanmaz. Erişim kısıtlamasında veya belirsiz yanıtta tarama durur. Alınamayan haritalar bilinmiyor olarak kalır. Veriler anlık kayıttır; satın alma resmî sitede yapılır. Cloudflare deploy ortamı bu yerel tarayıcı işlemini desteklemez.
 
 MCP keşif araçları: `list_biletinial_cities`, `list_biletinial_films`, `get_biletinial_dates`, `list_biletinial_showtimes`. `analyze_biletinial_snapshot` önceden alınmış kimlik doğrulama verisi içermeyen planları analiz eder. Yerel otomatik tarama şu an web arayüzündedir.
+
+## Bubilet (deneysel)
+
+`/bubilet` üzerinden şehir vitrini, konser, tiyatro ve stand-up bağlantıları, görünen liste fiyatları ve seans detayları okunur. İlk sürüm yalnızca herkese açık HTML bağlantılarını kullanır; tüm etkinlikler veya canlı koltuk müsaitliği garanti edilmez. Altı şehir desteklenir. `npm run mcp:bubilet` ayrı stdio MCP sunucusunu başlatır; `npm run mcp:bubilet:inspect` Inspector'ı açar. Cineverse ve Biletinial araçları değişmez. Bubilet ile resmî bağlantı yoktur; bilet alımı resmî sitededir.

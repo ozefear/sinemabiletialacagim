@@ -28,7 +28,9 @@
     "mcp": "tsx src/mcp/server.ts",
     "mcp:inspect": "npx @modelcontextprotocol/inspector tsx src/mcp/server.ts",
     "probe": "tsx scripts/probe.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "mcp:bubilet": "tsx src/mcp/bubilet.ts",
+    "mcp:bubilet:inspect": "npx @modelcontextprotocol/inspector tsx src/mcp/bubilet.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.0.4",
