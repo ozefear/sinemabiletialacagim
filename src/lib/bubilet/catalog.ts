@@ -1,7 +1,7 @@
 const API="https://platform.api.bubilet.com.tr";
 const WEB="https://www.bubilet.com.tr";
-export const cities=[["ankara","Ankara"]] as const;
-export const categories=[["konser","Konser"]] as const;
+import {cityId,categoryId,mainCategories} from "./options";
+export {cities,categories} from "./options";
 type Obj=Record<string,unknown>;
 const obj=(v:unknown):Obj=>v&&typeof v==="object"&&!Array.isArray(v)?v as Obj:{};
 const list=(v:unknown):unknown[]=>Array.isArray(v)?v:[];
@@ -12,10 +12,9 @@ const validSlug=(v:string)=>/^[a-z0-9][a-z0-9-]{0,179}$/.test(v);
 const dateTime=(v:unknown)=>{const s=str(v);return /^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/.test(s)&&Number.isFinite(Date.parse(s))?s:"";};
 function localDate(v:string){return new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(v));}
 function localTime(v:string){return new Intl.DateTimeFormat("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(v));}
-const eventUrl=(slug:string)=>WEB+"/ankara/etkinlik/"+slug;
-function validate(city:string,category="konser"){if(city!=="ankara"||(category!==""&&category!=="konser"))throw Error("HAR ile doğrulanan kapsam: Ankara / Konser. Diğer şehir ve kategorilerin kimlikleri henüz doğrulanmadı.");}
+const eventUrl=(slug:string,city:string)=>WEB+"/"+city+"/etkinlik/"+slug;
 export interface EventSession {id:string;url:string;label:string;date:string;time:string;venue:string;price:number|null;soldOut:boolean;promoteOnly:boolean}
-export interface EventCard {slug:string;id:string;title:string;url:string;poster?:string;display:string;price:number|null;status:"coming-soon"|"unknown";sessions:EventSession[]}
+export interface EventCard {slug:string;id:string;city:string;category:string;title:string;url:string;poster?:string;display:string;price:number|null;status:"coming-soon"|"unknown";sessions:EventSession[]}
 export interface EventDetail {title:string;url:string;seating:"numbered"|"unknown";sessions:EventSession[];publicText:string}
 export interface Ticket {id:string;name:string;price:number|null;serviceFee:number|null;remaining:number|null;active:boolean;appOffer:number|null;webOffer:number|null}
 export interface SeatSummary {total:number;selectable:number;sold:number;reserved:number;other:number;blocks:{name:string;total:number;selectable:number}[]}
@@ -28,28 +27,28 @@ async function json(path:string,ttl=30000):Promise<unknown>{
  cache.set(path,{until:Date.now()+ttl,promise});try{return await promise;}catch(e){if(cache.get(path)?.promise===promise)cache.delete(path);throw e;}
 }
 function offer(v:unknown,channel:"app"|"web"){const c=obj(obj(v)[channel]);return c.isDepleted===false?num(c.price):null;}
-function session(raw:unknown,slug:string,detail=false):EventSession|null{
+function session(raw:unknown,slug:string,city:string,detail=false):EventSession|null{
  const s=obj(raw),key=id(detail?s.sessionId:s.id),date=dateTime(s.date);
- if(!key||!date||s.cityId!==6||s.hideSession===true)return null;
+ if(!key||!date||s.cityId!==cityId(city)||s.hideSession===true)return null;
  const venue=str(s.venueName),promoteOnly=s.promoteOnly===true,soldOut=s.isSoldOut===true||s.isMarkedSoldOut===true;
  const p=num(detail?s.discountedPrice:s.minDiscountedPrice)??num(detail?s.price:s.minPrice);
- return {id:key,url:eventUrl(slug)+"/seans/"+key,label:localDate(date)+" "+localTime(date)+" · "+venue,date:localDate(date),time:localTime(date),venue,price:promoteOnly?null:p,soldOut,promoteOnly};
+ return {id:key,url:eventUrl(slug,city)+"/seans/"+key,label:localDate(date)+" "+localTime(date)+" · "+venue,date:localDate(date),time:localTime(date),venue,price:promoteOnly?null:p,soldOut,promoteOnly};
 }
-export function parseEvents(raw:unknown):EventCard[]{
+export function parseEvents(raw:unknown,city="ankara",category="konser"):EventCard[]{
  if(!Array.isArray(raw))throw Error("Etkinlik listesi JSON şeması değişmiş.");
  return raw.flatMap(v=>{const e=obj(v),slug=str(e.slug),title=str(e.name),key=id(e.id);if(!validSlug(slug)||!title||!key)return [];
- const sessions=list(e.sessions).map(s=>session(s,slug)).filter((s):s is EventSession=>s!==null);
+ const sessions=uniqueSessions(list(e.sessions).map(s=>session(s,slug,city)).filter((s):s is EventSession=>s!==null));
  const img=list(e.files).map(obj).find(f=>f.displayArea==="dikeyResim")??list(e.files).map(obj)[0];
  const path=str(img?.url),poster=path.startsWith("/files/")&&!path.includes("..")?"https://cdn.bubilet.com.tr"+path:undefined;
  const upcoming=e.promoteOnly===true,price=upcoming?null:num(e.discountedPrice)??num(e.price);
- return [{slug,id:key,title,url:eventUrl(slug),poster,display:sessions.slice(0,3).map(s=>s.label).join(" · "),price,status:upcoming?"coming-soon" as const:"unknown" as const,sessions}];
+ return [{slug,id:key,city,category,title,url:eventUrl(slug,city),poster,display:sessions.slice(0,3).map(s=>s.label).join(" · "),price,status:upcoming?"coming-soon" as const:"unknown" as const,sessions}];
  });
 }
 export function parseEvent(raw:unknown,e:EventCard):EventDetail{
  const d=obj(raw);if(!Array.isArray(d.sessions))throw Error("Seans JSON şeması değişmiş.");
  if(obj(d.queue).hasQueue===true&&obj(d.queue).isAdmitted!==true)throw Error("Etkinlik bekleme sırası gerektiriyor.");
- const sessions=d.sessions.map(s=>session(s,e.slug,true)).filter((s):s is EventSession=>s!==null);
- return {title:e.title,url:e.url,seating:d.sessions.some(v=>obj(v).hasSeatSelection===true)?"numbered":"unknown",sessions,publicText:""};
+ const sessions=uniqueSessions(d.sessions.map(s=>session(s,e.slug,e.city,true)).filter((s):s is EventSession=>s!==null));
+ return {title:e.title,url:e.url,seating:d.sessions.some(v=>obj(v).cityId===cityId(e.city)&&obj(v).hasSeatSelection===true)?"numbered":"unknown",sessions,publicText:""};
 }
 export function parseTickets(raw:unknown){
  const d=obj(raw);if(!Array.isArray(d.sessionTickets))throw Error("Bilet kategorileri JSON şeması değişmiş.");
@@ -81,18 +80,64 @@ export function parseSeatSummary(raw:unknown):SeatSummary{
  if(!total)throw Error("Numaralı koltuk bulunamadı.");
  return {total,selectable:free,sold:soldCount,reserved:reservedCount,other:total-free-soldCount-reservedCount,blocks};
 }
-async function catalog(){return parseEvents(await json("/v3/event/city/6/tag/2"));}
-export async function listEvents(city:string,category="konser",query="",maxPrice?:number){
- validate(city,category);const all=await catalog(),needle=query.trim().toLocaleLowerCase("tr-TR");
- return {events:all.filter(e=>(!needle||(e.title+" "+e.display).toLocaleLowerCase("tr-TR").includes(needle))&&(maxPrice===undefined||(e.price!==null&&e.price<=maxPrice))),listed:all.length,scope:"ankara-concert-api",complete:false,priceNote:"API liste fiyatı; hizmet bedeli ve uygulamaya özel kampanyalar dahil değildir."};
+function uniqueSessions(sessions:EventSession[]):EventSession[]{
+ return [...new Map(sessions.map(s=>[s.id,s])).values()].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)||a.id.localeCompare(b.id));
 }
-async function lookup(city:string,event:string){validate(city);if(!validSlug(event))throw Error("Geçersiz etkinlik.");const e=(await catalog()).find(v=>v.slug===event);if(!e)throw Error("Etkinlik Ankara konser kataloğunda bulunamadı.");return e;}
-export async function getEvent(city:string,event:string){const e=await lookup(city,event);return parseEvent(await json("/v3/event/"+e.id+"/city/6/sessions",15000),e);}
-export async function getSession(city:string,event:string,key:string):Promise<SessionDetail>{
+export function validateDateRange(first="",last=""){
+ for(const d of [first,last])if(d){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d))throw Error("Geçersiz tarih.");
+  const value=new Date(d+"T00:00:00Z");
+  if(!Number.isFinite(value.getTime())||value.toISOString().slice(0,10)!==d)throw Error("Geçersiz tarih.");
+ }
+ if(first&&last&&first>last)throw Error("Başlangıç tarihi bitiş tarihinden sonra olamaz.");
+}
+export function filterEvents(all:EventCard[],query="",maxPrice?:number,first="",last=""){
+ validateDateRange(first,last);
+ if(maxPrice!==undefined&&(!Number.isFinite(maxPrice)||maxPrice<0))throw Error("Geçersiz fiyat.");
+ const needle=query.trim().toLocaleLowerCase("tr-TR");
+ return all.flatMap(e=>{
+  const sessions=e.sessions.filter(s=>(!first||s.date>=first)&&(!last||s.date<=last)&&(maxPrice===undefined||(!s.soldOut&&!s.promoteOnly&&s.price!==null&&s.price<=maxPrice)));
+  if(!sessions.length||needle&&!(e.title+" "+sessions.map(s=>s.label).join(" ")).toLocaleLowerCase("tr-TR").includes(needle))return [];
+  const prices=sessions.filter(s=>!s.soldOut&&!s.promoteOnly&&s.price!==null).map(s=>s.price!);
+  return [{...e,sessions,display:sessions.slice(0,3).map(s=>s.label).join(" · "),price:prices.length?Math.min(...prices):null,status:sessions.every(s=>s.promoteOnly)?"coming-soon" as const:"unknown" as const}];
+ }).sort((a,b)=>(a.sessions[0]!.date+a.sessions[0]!.time).localeCompare(b.sessions[0]!.date+b.sessions[0]!.time)||a.title.localeCompare(b.title,"tr"));
+}
+async function catalog(city:string,category:string){
+ const cid=cityId(city),tag=categoryId(category);
+ if(tag===0)throw Error("Tek bir kaynak kategori seçilmeli.");
+ return parseEvents(await json("/v3/event/city/"+cid+"/tag/"+tag),city,category);
+}
+export async function listEvents(city:string,category="konser",query="",maxPrice?:number,first="",last=""){
+ cityId(city);categoryId(category);validateDateRange(first,last);
+ const requested=category==="all"?mainCategories.map(c=>c[0]):[category],all=new Map<string,EventCard>();
+ const errors:{category:string;message:string}[]=[],scannedCategories:string[]=[];
+ for(const cat of requested){
+  try{
+   for(const e of await catalog(city,cat)){
+    const old=all.get(e.id);
+    all.set(e.id,old?{...old,sessions:uniqueSessions([...old.sessions,...e.sessions])}:e);
+   }
+   scannedCategories.push(cat);
+  }catch(err){errors.push({category:cat,message:err instanceof Error?err.message:String(err)});break;}
+ }
+ if(!scannedCategories.length&&errors.length)throw Error(errors[0]!.message);
+ const local=[...all.values()].filter(e=>e.sessions.length>0);
+ return {events:filterEvents(local,query,maxPrice,first,last),listed:local.length,scope:"city-category-api",complete:false,scannedCategories,requestedCategories:requested,errors,priceNote:"Seçilen şehir ve tarih aralığındaki seansların en düşük API liste fiyatı; hizmet bedeli ve uygulamaya özel kampanyalar dahil değildir. Fiyat filtresinde tükenmiş ve ön duyuru seansları elenir."};
+}
+async function lookup(city:string,event:string,category:string){
+ cityId(city);categoryId(category);if(!validSlug(event))throw Error("Geçersiz etkinlik.");
+ const requested=category==="all"?mainCategories.map(c=>c[0]):[category];
+ for(const cat of requested){const e=(await catalog(city,cat)).find(v=>v.slug===event&&v.sessions.length>0);if(e)return e;}
+ throw Error("Etkinlik seçilen şehir ve kategoride bulunamadı.");
+}
+export async function getEvent(city:string,event:string,category="konser"){
+ const e=await lookup(city,event,category);return parseEvent(await json("/v3/event/"+e.id+"/city/"+cityId(city)+"/sessions",15000),e);
+}
+export async function getSession(city:string,event:string,key:string,category="konser"):Promise<SessionDetail>{
  if(!/^\d{1,20}$/.test(key))throw Error("Geçersiz seans.");
- const e=await lookup(city,event),detail=await getEvent(city,event),s=detail.sessions.find(v=>v.id===key);
+ const e=await lookup(city,event,category),detail=parseEvent(await json("/v3/event/"+e.id+"/city/"+cityId(city)+"/sessions",15000),e),s=detail.sessions.find(v=>v.id===key);
  if(!s)throw Error("Seans bu etkinliğe ait değil.");
- const {data,tickets}=parseTickets(await json("/v2/session/"+key+"/city/6/tickets",10000));
+ const {data,tickets}=parseTickets(await json("/v2/session/"+key+"/city/"+cityId(city)+"/tickets",10000));
  if(id(data.eventId)!==e.id)throw Error("Etkinlik eşleşmesi doğrulanamadı.");
  let seatSummary:SeatSummary|undefined,seatError:string|undefined;
  if(data.hasSeatSelection===true&&data.isNewSeatingStructure===true&&data.isSessionActive===true&&data.isMarkedSoldOut!==true){
