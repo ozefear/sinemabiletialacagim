@@ -235,3 +235,5 @@ MCP keşif araçları: `list_biletinial_cities`, `list_biletinial_films`, `get_b
 ## Bubilet (deneysel)
 
 `/bubilet` üzerinden şehir vitrini, konser, tiyatro ve stand-up bağlantıları, görünen liste fiyatları ve seans detayları okunur. İlk sürüm yalnızca herkese açık HTML bağlantılarını kullanır; tüm etkinlikler veya canlı koltuk müsaitliği garanti edilmez. Altı şehir desteklenir. `npm run mcp:bubilet` ayrı stdio MCP sunucusunu başlatır; `npm run mcp:bubilet:inspect` Inspector'ı açar. Cineverse ve Biletinial araçları değişmez. Bubilet ile resmî bağlantı yoktur; bilet alımı resmî sitededir.
+
+Bubilet JSON API aşaması: HAR kaydıyla doğrulanan Ankara (6) / Konser (2) kapsamı kullanılır. Katalog, etkinlik seansları, seans bilet kategorileri ve yeni numaralı planlarda blok bazında koltuk sayıları salt okunur GET istekleriyle alınır. HTML yöntemi kaldırıldı; 403 veya bekleme sırası halinde işlem durur. Başka şehir/kategori kimlikleri ve fiziksel yan yana koltuk geometrisi henüz doğrulanmadı. Kampanyalar koşullu, kota ile koltuk sayısı farklıdır.

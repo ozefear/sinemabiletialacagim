@@ -8,16 +8,16 @@ const server=new Server({name:"bubilet-events",version:"0.1.0"},{capabilities:{t
 const city=z.object({city:z.string().min(1)}),event=city.extend({event:z.string().min(1)});
 server.setRequestHandler(ListToolsRequestSchema,async()=>({tools:[
  {name:"list_bubilet_options",description:"Deneysel Bubilet şehir ve kategorilerini listeler.",inputSchema:{type:"object",properties:{}}},
- {name:"list_bubilet_events",description:"Şehir ve kategori sayfasındaki etkinlik bağlantılarını, görünen liste fiyatlarını ve metni okur. Katalog tam olmayabilir; koltuk müsaitliği bilinmiyor.",inputSchema:{type:"object",properties:{city:{type:"string"},category:{type:"string",enum:["","konser","tiyatro","stand-up"]},query:{type:"string"},maxPrice:{type:"number",minimum:0}},required:["city"]}},
+ {name:"list_bubilet_events",description:"Ankara konser API kataloğunu, liste fiyatlarını ve seansları okur.",inputSchema:{type:"object",properties:{city:{type:"string"},category:{type:"string",enum:["konser"]},query:{type:"string"},maxPrice:{type:"number",minimum:0}},required:["city"]}},
  {name:"get_bubilet_event",description:"Etkinlik ayrıntıları, oturma düzeni işareti ve kaynakta bulunan seans bağlantıları.",inputSchema:{type:"object",properties:{city:{type:"string"},event:{type:"string",description:"Etkinlik slug"}},required:["city","event"]}},
- {name:"get_bubilet_session",description:"Seans ekranındaki görünen bilgiler ve kesin tarih/saat bulunursa bunlar. Koltuk müsaitliğini doğrulamaz.",inputSchema:{type:"object",properties:{city:{type:"string"},event:{type:"string"},id:{type:"string"}},required:["city","event","id"]}}
+ {name:"get_bubilet_session",description:"Seans fiyat kategorileri, kampanyaları ve desteklenen numaralı salonlarda blok bazında anlık seçilebilir koltuk sayısını döndürür. Yan yana koltuk garantisi vermez.",inputSchema:{type:"object",properties:{city:{type:"string"},event:{type:"string"},id:{type:"string"}},required:["city","event","id"]}}
 ]}));
 server.setRequestHandler(CallToolRequestSchema,async req=>{
  const args=req.params.arguments??{},name=req.params.name;
  try{
  let data:unknown;
  if(name==="list_bubilet_options")data={cities,categories};
- else if(name==="list_bubilet_events"){const q=city.extend({category:z.string().default(""),query:z.string().default(""),maxPrice:z.number().finite().min(0).optional()}).parse(args);data=await listEvents(q.city,q.category,q.query,q.maxPrice);}
+ else if(name==="list_bubilet_events"){const q=city.extend({category:z.string().default("konser"),query:z.string().default(""),maxPrice:z.number().finite().min(0).optional()}).parse(args);data=await listEvents(q.city,q.category,q.query,q.maxPrice);}
  else if(name==="get_bubilet_event"){const q=event.parse(args);data=await getEvent(q.city,q.event);}
  else if(name==="get_bubilet_session"){const q=event.extend({id:z.string()}).parse(args);data=await getSession(q.city,q.event,q.id);}
  else throw Error("Bilinmeyen araç.");

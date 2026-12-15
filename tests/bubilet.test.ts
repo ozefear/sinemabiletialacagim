@@ -1,21 +1,18 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {parseEvents,parseEvent,parseSession} from "../src/lib/bubilet/catalog";
-test("deduplicates public event links and excludes external and other-city links",()=>{
- const e=parseEvents('<a href="/ankara/etkinlik/ornek"><h3>Örnek</h3></a><a href="/ankara/etkinlik/ornek">6 Ekim 21:00 2.250₺</a><a href="https://example.org/ankara/etkinlik/fake">Fake</a><a href="/izmir/etkinlik/ornek">İzmir</a>',"ankara");
- assert.equal(e.length,1);assert.equal(e[0]?.title,"Örnek");assert.equal(e[0]?.price,2250);
+import {parseEvents,parseEvent,parseTickets,parseSeatSummary} from "../src/lib/bubilet/catalog";
+test("HAR catalog data preserves event ID, trailing slug hyphen and Turkey time",()=>{
+ const a=parseEvents([{id:23644,slug:"crush-",name:"CRUSH",promoteOnly:true,price:99999,sessions:[{id:325887,cityId:6,date:"2027-01-30T18:00:00+00:00",promoteOnly:true}]}]);
+ assert.equal(a[0]?.id,"23644");assert.equal(a[0]?.price,null);assert.equal(a[0]?.sessions[0]?.time,"21:00");
+ assert.equal(parseEvent({sessions:[{sessionId:325887,cityId:6,date:"2027-01-30T18:00:00+00:00"}]},a[0]!).sessions[0]?.id,"325887");
 });
-test("only exact event session links and explicit numbered seating",()=>{
- const e=parseEvent('<h1>Örnek</h1><p>Koltuk Seçmeli</p><a href="/ankara/etkinlik/ornek/seans/123">Biletler</a><a href="/ankara/etkinlik/baska/seans/456">Biletler</a>',"ankara","ornek");
- assert.equal(e.seating,"numbered");assert.deepEqual(e.sessions.map(s=>s.id),["123"]);
+test("ticket offers are separate and queue is respected",()=>{
+ const a=parseTickets({sessionTickets:[{ticketId:778884,seatGroupName:"Parter",price:2000,serviceFee:43,remainingTickets:1,isActive:true,isSelectable:true,discountCampaign:{app:{price:600,isDepleted:false}}}]});
+ assert.equal(a.tickets[0]?.price,2000);assert.equal(a.tickets[0]?.appOffer,600);assert.equal(a.tickets[0]?.remaining,1);
+ assert.throws(()=>parseTickets({sessionTickets:[],queue:{hasQueue:true,isAdmitted:false}}),/bekleme/);
 });
-test("explicit session date and time, no guessed year",()=>{
- const e=parseSession('<h1>Örnek</h1><p>6 Ekim 2026, 21:00</p>',"ankara","ornek","123");
- assert.equal(e.date,"2026-10-06");assert.equal(e.time,"21:00");assert.equal(e.seatAvailability,"unverified");
- assert.equal(parseSession('<h1>Örnek</h1><p>6 Ekim 21:00</p>',"ankara","ornek","123").date,null);
-});
-
-test("discounted or multiple displayed prices remain ambiguous",()=>{
- const e=parseEvents('<a href="/ankara/etkinlik/ornek"><h3>Örnek</h3></a><a href="/ankara/etkinlik/ornek">6 Ekim 21:00 2500₺1500₺</a>',"ankara");
- assert.equal(e[0]?.price,null);
+test("seat detail excludes row labels and sold, reserved or required seats",()=>{
+ const s={reservationsDegraded:false,groups:[{name:"Parter",rows:[{r:"__rn:E:A",d:[9],t:[0]},{r:"A",d:[1,2,3,4,5],t:[10,10,10,10,0]}]}],selectableSeatDetailIds:[1,2,3,4],soldSeatDetailIds:[2],reservedSeatDetailIds:[3],mustBuySeatDetailIds:[4]};
+ assert.deepEqual(parseSeatSummary(s),{total:4,selectable:1,sold:1,reserved:1,other:1,blocks:[{name:"Parter",total:4,selectable:1}]});
+ assert.throws(()=>parseSeatSummary({...s,reservationsDegraded:true}));
 });
