@@ -14,3 +14,8 @@ test("explicit session date and time, no guessed year",()=>{
  assert.equal(e.date,"2026-10-06");assert.equal(e.time,"21:00");assert.equal(e.seatAvailability,"unverified");
  assert.equal(parseSession('<h1>Örnek</h1><p>6 Ekim 21:00</p>',"ankara","ornek","123").date,null);
 });
+
+test("discounted or multiple displayed prices remain ambiguous",()=>{
+ const e=parseEvents('<a href="/ankara/etkinlik/ornek"><h3>Örnek</h3></a><a href="/ankara/etkinlik/ornek">6 Ekim 21:00 2500₺1500₺</a>',"ankara");
+ assert.equal(e[0]?.price,null);
+});

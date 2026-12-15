@@ -21,7 +21,7 @@ async function html(path:string){
 }
 function price(s:string):number|null{
  // Multiple displayed prices may be old/new or multiple categories; don't guess.
- const matches=[...s.matchAll(/(?:^|[^\d.,])(\d+(?:\.\d{3})*(?:,\d{1,2})?)\s*₺/g)];
+ const matches=[...s.matchAll(/(?<![\d.,])(\d+(?:\.\d{3})*(?:,\d{1,2})?)\s*₺/g)];
  if(matches.length!==1)return null;
  const value=Number(matches[0]![1]!.replace(/\./g,"").replace(",","."));
  return Number.isFinite(value)?value:null;
@@ -46,7 +46,8 @@ export function parseEvents(source:string,city:string):EventCard[]{
 function visibleText($:ReturnType<typeof cheerio.load>){
  const root=$("body").clone();root.find("script,style,noscript,svg,nav,footer,header").remove();
  // Preserve boundaries between visible labels instead of joining numbers.
- return clean(root.text().replace(/\s+/g," ")).slice(0,3500);
+ root.find("*").each((_,el)=>{$(el).append(" ");});
+ return clean(root.text()).slice(0,3500);
 }
 export function parseEvent(source:string,city:string,event:string):EventDetail{
  const $=cheerio.load(source),title=clean($("h1").first().text()),path="/"+city+"/etkinlik/"+event;
