@@ -24,7 +24,7 @@ const cache=new Map<string,{until:number;promise:Promise<unknown>}>();
 async function json(path:string,ttl=30000):Promise<unknown>{
  const old=cache.get(path);if(old&&old.until>Date.now())return old.promise;
  if(cache.size>=100)cache.delete(cache.keys().next().value!);
- const promise=(async()=>{const r=await fetch(API+path,{headers:{Accept:"application/json","x-language":"tr-TR"},redirect:"error",cache:"no-store",signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error("Bubilet veri API HTTP "+r.status+(r.status===403?" — erişim reddedildi.":"."));if(!r.headers.get("content-type")?.includes("json"))throw Error("Bubilet JSON yerine farklı bir yanıt döndürdü.");return r.json();})();
+ const promise=(async()=>{const r=await fetch(API+path,{headers:{Accept:"application/json","x-language":"tr-TR"},redirect:"error",cache:"no-store",signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error("Bubilet veri API HTTP "+r.status+(r.status===401?" — yetkili API erişimi gerekiyor.":r.status===403?" — erişim reddedildi.":"."));if(!r.headers.get("content-type")?.includes("json"))throw Error("Bubilet JSON yerine farklı bir yanıt döndürdü.");return r.json();})();
  cache.set(path,{until:Date.now()+ttl,promise});try{return await promise;}catch(e){if(cache.get(path)?.promise===promise)cache.delete(path);throw e;}
 }
 function offer(v:unknown,channel:"app"|"web"){const c=obj(obj(v)[channel]);return c.isDepleted===false?num(c.price):null;}
@@ -68,9 +68,12 @@ export function parseSeatSummary(raw:unknown):SeatSummary{
  for(const rawGroup of d.groups){const g=obj(rawGroup);let n=0,a=0;
   for(const rawRow of list(g.rows)){const row=obj(rawRow);if(!str(row.r)||str(row.r).startsWith("__"))continue;
    const ids=list(row.d),types=list(row.t);if(ids.length!==types.length)throw Error("Koltuk dizileri eşleşmiyor.");
-   for(let i=0;i<ids.length;i++){const key=id(ids[i]);if(!key||!id(types[i])||seen.has(key))continue;seen.add(key);n++;total++;
+   for(let i=0;i<ids.length;i++){const key=id(ids[i]),typed=!!id(types[i]);
+    // Sold seats may have no ticket category (t=0); explicit status IDs still identify physical seats.
+    if(!key||seen.has(key)||(!typed&&!sold.has(key)&&!reserved.has(key)&&!required.has(key)&&!selectable.has(key)))continue;
+    seen.add(key);n++;total++;
     if(sold.has(key)){soldCount++;continue;}if(reserved.has(key)){reservedCount++;continue;}
-    if(selectable.has(key)&&!required.has(key)){a++;free++;}
+    if(typed&&selectable.has(key)&&!required.has(key)){a++;free++;}
    }
   }
   if(n)blocks.push({name:str(g.name)||"Blok",total:n,selectable:a});

@@ -16,3 +16,8 @@ test("seat detail excludes row labels and sold, reserved or required seats",()=>
  assert.deepEqual(parseSeatSummary(s),{total:4,selectable:1,sold:1,reserved:1,other:1,blocks:[{name:"Parter",total:4,selectable:1}]});
  assert.throws(()=>parseSeatSummary({...s,reservationsDegraded:true}));
 });
+
+test("sold seats with category t=0 remain in total; unknown uncategorized cells are not free",()=>{
+ const s={reservationsDegraded:false,groups:[{name:"A",rows:[{r:"A5",d:[1,2,3,4],t:[10,0,0,0]}]}],selectableSeatDetailIds:[1,4],soldSeatDetailIds:[2],reservedSeatDetailIds:[],mustBuySeatDetailIds:[]};
+ assert.deepEqual(parseSeatSummary(s),{total:3,selectable:1,sold:1,reserved:0,other:1,blocks:[{name:"A",total:3,selectable:1}]});
+});
